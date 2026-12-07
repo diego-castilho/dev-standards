@@ -2,6 +2,8 @@
 # One PR per ecosystem and week, grouping minor and patch updates, opened
 # against develop with a "chore(deps): …" title. Security updates still
 # arrive on their own, as soon as an advisory is published.
+# Every block waits 7 days after a release before proposing it (cooldown);
+# security updates ignore the cooldown. check.sh refuses a block without it.
 # Add one block per ecosystem the project uses (npm, pip, uv, swift, docker…),
 # copying the github-actions block and changing package-ecosystem and directory.
 version: 2
@@ -16,6 +18,8 @@ updates:
       prefix: chore
       include: scope
     labels: []
+    cooldown:
+      default-days: 7
     groups:
       actions:
         update-types: [minor, patch]

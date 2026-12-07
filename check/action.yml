@@ -58,6 +58,10 @@ runs:
       shell: bash
       run: bash "$GITHUB_ACTION_PATH/../.standards/check.sh" docs
 
+    - name: dependabot (cooldown)
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/../.standards/check.sh" dependabot
+
     # Every action, transitive ones included, pinned to a commit. Without the
     # lockfile the step only warns, so a project can adopt it later.
     - name: Lockfile de Actions
