@@ -12,6 +12,18 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+### 🇧🇷 Português
+
+#### Adicionado
+- **O Dependabot espera 7 dias antes de propor uma versão.** O modelo do `dependabot.yml` traz `cooldown: default-days: 7` em todo bloco, e a checagem `standards` (`check.sh dependabot`, também no `all-local`) recusa bloco sem o cooldown ou com menos dias. Uma release quebrada ou comprometida tem uma semana para ser descoberta antes de chegar ao projeto; atualização de segurança não espera. Como o `dependabot.yml` é do projeto, quem sincroniza para esta versão acrescenta o bloco em cada ecossistema.
+
+### 🇺🇸 English
+
+#### Added
+- **Dependabot waits 7 days before proposing a version.** The `dependabot.yml` template has `cooldown: default-days: 7` in every block, and the `standards` check (`check.sh dependabot`, also in `all-local`) refuses a block without the cooldown or with fewer days. A broken or compromised release gets a week to be found before it reaches the project; security updates don't wait. Since `dependabot.yml` belongs to the project, syncing to this version means adding the block to each ecosystem.
+
 ## [0.3.1] - 2026-11-27
 
 ### 🇧🇷 Português
