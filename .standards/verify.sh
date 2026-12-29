@@ -32,5 +32,8 @@ bash .standards/test-guard-bash.sh
 echo "· checagens"
 bash .standards/test-check.sh
 
+echo "· instalador"
+bash .standards/test-install.sh
+
 echo "· padrão"
 bash .standards/check.sh all-local

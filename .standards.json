@@ -16,7 +16,8 @@
     "docs",
     "changelog",
     "deps",
-    "release"
+    "release",
+    "standards"
   ],
   "verify": ".standards/verify.sh",
   "verifyRunsIn": "ci",
