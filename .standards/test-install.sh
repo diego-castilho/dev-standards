@@ -32,12 +32,20 @@ ok 'installs into an empty repository' install_into "$new"
 ok 'new project accepts the sync PR title (#23)' title_ok "$new" 'chore(standards): sync to v1.2.3'
 ok 'new project passes check.sh config' bash -c "cd '$new' && bash .standards/check.sh config"
 
+ok 'new project turns agent attribution off' \
+  jq -e '.attribution == {commit: "", pr: "", sessionUrl: false}' "$new/.claude/settings.json"
+ok 'new project turns Codex attribution off' grep -qx 'commit_attribution = ""' "$new/.codex/config.toml"
+
 # ── existing project, with its own scopes ───────────────────────────────────
 old="$(project old)"
 jq '.commitScopes = ["api", "web"] | .standardsVersion = "0.4.0"' "$here/templates/standards.json" > "$old/.standards.json"
+mkdir -p "$old/.claude"
+printf '{"model": "opus", "attribution": {"commit": "By a bot"}}\n' > "$old/.claude/settings.json"
 ok 'updates an existing project' install_into "$old"
 ok 'sync adds the standards scope and keeps the rest (#23)' \
   jq -e '.commitScopes == ["api", "web", "standards"]' "$old/.standards.json"
+ok 'sync turns agent attribution off and keeps the other settings' \
+  jq -e '.model == "opus" and .attribution == {commit: "", pr: "", sessionUrl: false}' "$old/.claude/settings.json"
 ok 'existing project accepts the sync PR title (#23)' title_ok "$old" 'chore(standards): sync to v1.2.3'
 ok 'a second sync works' install_into "$old"
 ok 'a second sync does not repeat the scope (#23)' \
