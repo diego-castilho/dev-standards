@@ -55,7 +55,8 @@ expect pass branch fix/314-vite-config-output develop
 expect pass branch chore/bump-1.23.4 develop
 expect pass branch claude/cross-audit-gsxj2r develop
 expect pass branch dependabot/npm_and_yarn/zod-4.6.7 develop
-expect pass branch main develop
+expect pass branch chore/back-merge-1.23.4 develop
+expect fail branch main develop
 expect pass branch develop main
 expect pass branch hotfix/1.4.1 main
 expect fail branch feature/c1a-fundacao develop
@@ -110,6 +111,18 @@ authorship pass 'dependabot[bot]' '49699333+dependabot[bot]@users.noreply.github
 authorship fail Claude noreply@anthropic.com 'docs: an agent as author'
 authorship fail Ana ana@example.com $'docs: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
 authorship pass Ana ana@example.com $'docs: x\n\nCo-Authored-By: Bia <bia@example.com>'
+
+# config
+conf() { # $1 pass|fail, $2 jq filter over the template
+  n=$((n+1)); jq "$2" "$here/templates/standards.json" > "$tmp/config.json"
+  if STANDARDS_CONFIG="$tmp/config.json" bash "$check" config >/dev/null 2>&1; then got=pass; else got=fail; fi
+  [ "$got" = "$1" ] || { fail=$((fail+1)); printf 'FAIL  expected %-4s got %-4s  config: %s\n' "$1" "$got" "$2"; }
+}
+conf pass '.'
+conf pass 'del(.requiredChecks)'
+conf fail '.requiredChecks = "verify"'
+conf fail '.requiredChecks = ["verify", ""]'
+conf fail '.commitScopes = []'
 
 # dependabot cooldown
 dep() { # $1 pass|fail, $2 file content

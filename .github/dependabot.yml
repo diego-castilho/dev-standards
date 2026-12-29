@@ -1,5 +1,5 @@
 # Dependency updates (CONTRIBUTING, "Dependencies").
-# One PR per ecosystem and week, grouping minor and patch updates, opened
+# One PR per ecosystem and month, grouping minor and patch updates, opened
 # against develop with a "chore(deps): …" title. Security updates still
 # arrive on their own, as soon as an advisory is published.
 # Every block waits 7 days after a release before proposing it (cooldown);
@@ -11,8 +11,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     target-branch: develop
     commit-message:
       prefix: chore

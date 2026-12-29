@@ -21,6 +21,7 @@
   ],
   "verify": ".standards/verify.sh",
   "verifyRunsIn": "ci",
+  "requiredChecks": ["padrão · standards", "changes", "verify"],
   "release": {
     "versionFiles": [
       ".standards/VERSION",
