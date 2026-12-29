@@ -16,11 +16,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 #### Corrigido
 - **O escopo `standards` passa a ser aceito por padrão.** O PR de atualização que o próprio padrão orienta (`chore(standards): sync to vX.Y.Z`) era recusado na checagem de título em projeto que não tivesse acrescentado o escopo à mão. O modelo do `.standards.json` já traz o escopo, e o `install.sh` o acrescenta à lista dos projetos que já existem, sem mexer nos outros (#23).
+- **Os testes das travas não dependem mais do GitHub.** O `test-guard-bash.sh` consultava o PR #99 de verdade e falhava em repositório onde ele existe com base `develop`; agora um `gh` simulado responde cada caso (#19).
+- **Comando muito longo não escapa mais das travas.** Um `git push origin main` no começo de um comando de dezenas de KB passava sem ser visto pelo `guard-bash.sh` (#19).
 
 ### 🇺🇸 English
 
 #### Fixed
 - **The `standards` scope is accepted by default.** The update PR the standard itself recommends (`chore(standards): sync to vX.Y.Z`) was refused by the title check in projects that had not added the scope by hand. The `.standards.json` template now has it, and `install.sh` adds it to the list of existing projects, leaving the others alone (#23).
+- **The guard tests no longer depend on GitHub.** `test-guard-bash.sh` looked up the real PR #99 and failed in repositories where it exists with base `develop`; a stub `gh` now answers each case (#19).
+- **A very long command no longer slips past the guards.** A `git push origin main` at the start of a command tens of KB long went unseen by `guard-bash.sh` (#19).
 
 ## [0.4.0] - 2026-12-07
 
