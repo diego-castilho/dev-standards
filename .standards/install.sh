@@ -217,6 +217,8 @@ if [ -f "$dest/.standards.json" ]; then
     | if (.commitScopes | type) == "array" and (.commitScopes | index("standards") == null) then .commitScopes += ["standards"] else . end' \
     "$dest/.standards.json" > "$tmp" && mv "$tmp" "$dest/.standards.json"
   say "standardsVersion = ${version}"
+  jq -e 'has("requiredChecks")' "$dest/.standards.json" >/dev/null ||
+    say "atenção: .standards.json sem requiredChecks: liste os checks do ci.yml e rode .standards/rulesets.sh depois do merge"
 fi
 subst < "$src/.standards/templates/CHANGELOG.md" | seed CHANGELOG.md
 if [ ! -f "$dest/README.md" ] && [ ! -f "$dest/README.pt-BR.md" ]; then
@@ -230,10 +232,11 @@ cat <<EOF
 
 Próximos passos:
   1. Revise: git -C "$dest" status && git -C "$dest" diff
-  2. Ajuste .standards.json: commitScopes, verify, release, production, xrepo.
+  2. Ajuste .standards.json: commitScopes, verify, requiredChecks, release, production, xrepo.
   3. Leve o que era do projeto dos arquivos *.pre-standards para a seção do projeto e apague-os.
   4. Lockfile das Actions: gh actions-lock (extensão github/gh-actions-lock), e commite o resultado.
      Se o repositório restringe as Actions permitidas, libere diego-castilho/dev-standards/check@*.
   5. Commit: chore(standards): adopt dev-standards ${version}
-  6. Com o gh: .standards/issue-types.sh setup, .standards/labels.sh --prune  e  .standards/rulesets.sh
+  6. Com o gh: .standards/issue-types.sh setup, .standards/labels.sh --prune
+  7. Depois do merge desse PR: .standards/rulesets.sh (exige os checks de requiredChecks)
 EOF

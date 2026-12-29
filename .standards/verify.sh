@@ -35,5 +35,8 @@ bash .standards/test-check.sh
 echo "· instalador"
 bash .standards/test-install.sh
 
+echo "· rulesets"
+bash .standards/test-rulesets.sh
+
 echo "· padrão"
 bash .standards/check.sh all-local

@@ -51,7 +51,8 @@ hotfix/X.Y.Z  ──squash (hotfix)──▶  main  ──merged back──▶  
 - **`main`** is what is published. It only changes through the squash of a release or
   hotfix PR. It **never** takes a direct push (Blocked).
 - **`develop`** is the working line. It takes short branches through merge commits, which
-  keep the history and the branch name in the subject. It **never** takes a force-push.
+  keep the history and the branch name in the subject. It too only changes through a PR
+  (Blocked) and **never** takes a force-push.
 - `develop` showing "N commits ahead" of `main` is expected, because only `main` is
   squashed. Do not "align" them.
 
@@ -175,6 +176,14 @@ Checklist for every PR into `develop`:
 
 ## Merge
 
+**Nothing gets in unless everything is green.** The rulesets (`rulesets.sh`) require, on
+`develop` and `main`, the checks in `requiredChecks` of `.standards.json` to pass and the branch
+to be up to date with its base, and they fix the method: merge commit into `develop`, squash
+into `main` (Blocked). If the base moved, bring it into the branch and wait for CI again. This is
+what lets CI run on the PR only: what gets in is exactly what was tested. If Actions stops (an
+exhausted quota, for instance), merging stops with it; only the maintainer decides on an
+exception, by turning the ruleset off for as long as needed.
+
 **Check the base before every merge:** `gh pr view N --json baseRefName`. The hook refuses
 to merge a `main`-based PR that is neither a release nor a hotfix (Blocked).
 
@@ -213,9 +222,13 @@ Executable runbook: the [`/release`](.claude/skills/release/SKILL.md) skill. Ste
    `git tag -s vX.Y.Z -m vX.Y.Z origin/main && git push origin vX.Y.Z` (Confirm).
 7. **GitHub Release:**
    `gh release create vX.Y.Z --verify-tag --latest --title "vX.Y.Z — <PT phrase> / <English phrase>" --notes-file <PR body without Verificação>` (Confirm).
-8. **`main` back into `develop`**, as a signed merge:
-   `git merge --no-ff -S origin/main -m "Merge branch 'main' into develop"` and push.
-   Without it, `develop` and `main` drift apart with every release.
+8. **`main` back into `develop`**, through a PR from a `chore/back-merge-X.Y.Z` branch, created
+   from `develop`, holding the signed merge:
+   `git merge --no-ff -S origin/main -m "Merge branch 'main' into develop"`. Title
+   `chore(release): merge main back after X.Y.Z`, merge commit. The branch in between is needed:
+   `main` is never up to date with `develop`, so a PR straight from it would be stuck. Without
+   this step, `develop` and `main` drift apart, and the next release PR is refused for being out
+   of date.
 9. **Production**, if the project has one (`production.deployDoc`). **STOP:** only with
    explicit authorization.
 10. **Notify sibling repos**, if `xrepo.enabled`: a sync issue in each one that consumes
@@ -338,6 +351,19 @@ skill:
   code links to that commit, uses an ID prefix not yet in the repo
   (`git grep -wE '<PREFIX>[0-9]{2}'` empty), and each open finding has an issue.
 
+## CI
+
+- **CI runs on the PR, not on the push.** With required checks and an up-to-date branch, the
+  push made by the merge would only repeat what the PR has just tested, and in a private
+  repository that spends the Actions quota.
+- **Skip by job, never by workflow.** The seeded `ci.yml` has a `changes` job, which looks at the
+  PR's files, and the heavy jobs depend on it with `if:`. A job skipped by a condition counts as
+  passed; a workflow skipped by `paths:` leaves the required check pending and blocks the PR.
+  `changes` is required too: if it fails, the others are skipped and would pass without running.
+- **Every required check is in `requiredChecks`**, under the job name shown on the PR. When
+  renaming a job, change the list and run `rulesets.sh` the same day: a name that no longer
+  exists blocks every PR. `rulesets.sh` checks the names against the latest PR before applying.
+
 ## Dependencies
 
 - **Actions are pinned in a lockfile.** `gh actions-lock` (the
@@ -347,7 +373,7 @@ skill:
   `uses:` and commit the lockfile with the workflow. The `standards` check verifies it on every
   PR.
 - **Dependabot opens the updates** (`.github/dependabot.yml`, seeded once and then the
-  project's): one PR per ecosystem and week, minor and patch grouped, based on `develop`,
+  project's): one PR per ecosystem and month, minor and patch grouped, based on `develop`,
   titled `chore(deps): …`. Security updates arrive on their own, as soon as an advisory is out.
   Add a block for each ecosystem the project uses.
 - **A version is proposed only 7 days after its release** (`cooldown: default-days: 7` in

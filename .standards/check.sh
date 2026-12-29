@@ -58,6 +58,8 @@ check_config() {
     || err "config: commitScopes precisa ser uma lista não vazia"
   jq -e '(.verifyRunsIn // "ci") | IN("ci", "local")' "$config" >/dev/null 2>&1 \
     || err "config: verifyRunsIn é \"ci\" ou \"local\""
+  jq -e '(.requiredChecks // []) | type == "array" and all(type == "string" and length > 0)' "$config" >/dev/null 2>&1 \
+    || err "config: requiredChecks é uma lista com os nomes dos checks obrigatórios"
   [ "$errors" -eq "$before" ] && ok "config: $config válido"
 }
 
@@ -71,8 +73,11 @@ check_branch() { # head base
     develop)
       if [[ "$head" =~ ^hotfix/ ]]; then
         err "branch: hotfix vai para a main, não para a develop"
-      elif [ "$head" = "main" ] || [[ "$head" =~ ^claude/[A-Za-z0-9._/-]+$ ]] || [[ "$head" =~ ^dependabot/ ]]; then
-        :   # merge de volta por PR, branch do Claude Code na nuvem, Dependabot
+      elif [ "$head" = "main" ]; then
+        # main is never up to date with develop, which the ruleset requires.
+        err "branch: a main volta para a develop por uma branch chore/back-merge-X.Y.Z criada da develop (CONTRIBUTING, Release, passo 8)"
+      elif [[ "$head" =~ ^claude/[A-Za-z0-9._/-]+$ ]] || [[ "$head" =~ ^dependabot/ ]]; then
+        :   # branch do Claude Code na nuvem, Dependabot
       elif ! [[ "$head" =~ ^(${BRANCH_PREFIXES})/([0-9]+-)?[a-z0-9][a-z0-9.-]*$ ]]; then
         err "branch: '$head' fora do formato <prefixo>/<issue>-<slug> (prefixos: ${BRANCH_PREFIXES//|/, })"
       fi ;;
@@ -112,8 +117,6 @@ check_title() { # title head base
     elif [[ "$head" =~ ^hotfix/(${SEMVER})$ ]]; then
       [ "$title" = "hotfix: v${BASH_REMATCH[1]}" ] || err "título: PR de hotfix é 'hotfix: v${BASH_REMATCH[1]}', não '$title'"
     fi
-  elif [ "$head" = "main" ]; then
-    :
   else
     check_subject "título" "$title"
   fi
