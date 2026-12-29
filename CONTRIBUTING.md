@@ -152,8 +152,9 @@ hooks, warns instead of replacing them. If a hook refuses, fix the commit instea
 the agent (Claude, Codex, Copilot…) is a tool. Commits and PRs carry no agent
 `Co-Authored-By`, no "Generated with …" footer and no session link, and the commit author is
 not the agent: GitHub counts all of that as a contributor, and the PR body becomes the merge
-message. CI rejects it (Auto, `check.sh authorship` and `check.sh body`). Co-authorship by
-another person and commits by bots such as Dependabot are still fine. The rule applies from now
+message. CI rejects it (Auto, `check.sh authorship` and `check.sh body`). In a PR body, the
+footer Claude's cloud sessions add on their own only warns, because it creates no contributor.
+Co-authorship by another person and commits by bots such as Dependabot are still fine. The rule applies from now
 on: history is not rewritten. The standard's configuration already turns attribution off at the
 source, in `.claude/settings.json` (`attribution`) and `.codex/config.toml`
 (`commit_attribution`).

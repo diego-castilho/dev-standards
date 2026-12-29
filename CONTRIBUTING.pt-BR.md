@@ -154,7 +154,9 @@ hooks, avisa em vez de trocá-los. Se um hook recusar, corrija o commit em vez d
 Codex, Copilot…) é ferramenta. Commit e PR não levam `Co-Authored-By` de agente, rodapé do
 tipo "Generated with …" nem link de sessão, e o autor do commit não é o agente: o GitHub conta
 tudo isso como contribuidor, e a descrição do PR vira a mensagem do merge. O CI recusa (Auto,
-`check.sh authorship` e `check.sh body`). Coautoria de outra pessoa e commits de bot, como o
+`check.sh authorship` e `check.sh body`). Na descrição do
+PR, o rodapé que o Claude na nuvem acrescenta sozinho só gera aviso, porque não cria
+contribuidor. Coautoria de outra pessoa e commits de bot, como o
 Dependabot, continuam valendo. A regra vale daqui para a frente: o histórico não é reescrito.
 A configuração do padrão já desliga a atribuição na origem, em `.claude/settings.json`
 (`attribution`) e `.codex/config.toml` (`commit_attribution`).
