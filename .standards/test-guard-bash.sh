@@ -3,8 +3,10 @@
 # Tests for .claude/hooks/guard-bash.sh — run: bash .standards/test-guard-bash.sh
 # ============================================================================
 # Each case feeds a command to the hook and checks the decision: allow (no
-# output), ask or deny. A test config stands in for .standards.json, and the
-# gh pr merge cases inject the PR's base and title so they run offline.
+# output), ask or deny. A test config stands in for .standards.json, and a
+# stub gh on PATH stands in for GitHub: it answers with the PR given to the
+# case, or fails as for a PR that does not exist. The result never depends on
+# the pull requests of the repository the tests run in (#19).
 # ============================================================================
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -20,17 +22,29 @@ cat > "$tmp/standards.json" <<'EOF'
 }
 EOF
 
-check() { # $1 expected (allow|ask|deny), $2 command, $3 optional "base<TAB>title" of the PR
+cat > "$tmp/gh" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$FAKE_GH_LOG"
+[ -n "$FAKE_GH_PR" ] || { echo "no pull requests found" >&2; exit 1; }
+printf '%s\n' "$FAKE_GH_PR"
+EOF
+chmod +x "$tmp/gh"
+pr() { jq -cn --arg b "$1" --arg t "$2" '{baseRefName: $b, title: $t}'; } # base title
+
+check() { # $1 expected (allow|ask|deny), $2 command, $3 optional PR the stub gh returns
   n=$((n+1))
+  : > "$tmp/gh.log"
   out="$(jq -cn --arg c "$2" '{tool_name:"Bash",tool_input:{command:$c}}' \
-    | STANDARDS_CONFIG="$tmp/standards.json" STANDARDS_TEST_PR_INFO="${3:-}" PATH="$tmp:$PATH" bash "$guard")"
+    | STANDARDS_CONFIG="$tmp/standards.json" FAKE_GH_PR="${3:-}" FAKE_GH_LOG="$tmp/gh.log" PATH="$tmp:$PATH" bash "$guard")"
   got="$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)"
   [ -z "$got" ] && got=allow
   if [ "$got" != "$1" ]; then
-    fail=$((fail+1)); printf 'FAIL  expected %-5s got %-5s  %s\n' "$1" "$got" "$2"
+    fail=$((fail+1)); printf 'FAIL  expected %-5s got %-5s  %.200s\n' "$1" "$got" "$2"
   fi
 }
-TAB=$'\t'
+asked_gh() { # $1 text the last case must have passed to gh
+  n=$((n+1)); grep -qF -- "$1" "$tmp/gh.log" || { fail=$((fail+1)); printf 'FAIL  gh was not called with: %s\n' "$1"; }
+}
 
 # allow — everyday work
 check allow 'git status'
@@ -50,7 +64,7 @@ check allow 'command rm -f /tmp/claude-1000/scratchpad/a.md'
 check allow 'rm -rf /private/tmp/wt'
 check allow 'gh issue list -R owner/app-ios --label xrepo'
 check allow 'gh issue create -R owner/app --title x --body-file /tmp/b.md'
-check allow 'gh pr merge 1 --merge --delete-branch' "develop${TAB}feat(x): something"
+check allow 'gh pr merge 1 --merge --delete-branch' "$(pr develop 'feat(x): something')"
 check allow 'grep -n main CONTRIBUTING.md'
 check allow 'echo "remain in place"'
 check allow 'ls -la ~/Docker/*.archive'
@@ -64,12 +78,20 @@ check deny 'git push origin HEAD:main'
 check deny 'git push --force origin +main'
 check deny 'cd x && git push origin main && echo ok'
 check deny 'git push --force origin develop'
-check deny 'gh pr merge 2 --merge' "main${TAB}chore(deps): bump foo"
+check deny 'gh pr merge 2 --merge' "$(pr main 'chore(deps): bump foo')"
+
+# a match early in a command longer than a pipe buffer is still a match
+check deny "git push origin main
+$(yes 'echo padding' | head -8000)"
 
 # ask — the maintainer confirms
-check ask 'gh pr merge 3 --squash --subject "release: v1.4.0"' "main${TAB}release: v1.4.0"
-check ask 'gh pr merge 4 --squash --subject "hotfix: v1.4.1"' "main${TAB}hotfix: v1.4.1"
-check ask 'gh pr merge 99 --merge'
+check ask 'gh pr merge 3 --squash --subject "release: v1.4.0"' "$(pr main 'release: v1.4.0')"
+check ask 'gh pr merge 4 --squash --subject "hotfix: v1.4.1"' "$(pr main 'hotfix: v1.4.1')"
+check ask 'gh pr merge 99 --merge'                        # no such PR: the base cannot be checked (#19)
+asked_gh 'pr view 99'
+check allow 'gh pr merge 99 --merge' "$(pr develop 'feat(x): something')"   # same number, PR into develop (#19)
+check deny 'gh pr merge 99 -R owner/app --merge' "$(pr main 'feat(x): something')"
+asked_gh 'pr view 99 -R owner/app'
 check ask 'git tag -s v1.4.0 -m v1.4.0 origin/main'
 check ask 'git tag -d v1.4.0'
 check ask 'git push origin v1.4.0'
