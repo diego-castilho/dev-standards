@@ -16,6 +16,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 #### Adicionado
 - **Agente não entra mais como autor nem coautor.** A checagem `standards` recusa commit de autoria de agente, `Co-Authored-By` de Claude, Codex, Copilot e similares, rodapé "Generated with …" e link de sessão, nos commits e na descrição do PR. Coautoria de pessoas e commits de bots como o Dependabot continuam passando. O `install.sh` desliga a atribuição em `.claude/settings.json` e cria o `.codex/config.toml`. **Ao atualizar um projeto:** PR aberto com commit nesse formato precisa ter a mensagem refeita; o histórico já mergeado não muda.
+- **Merge só com CI verde, garantido pelo GitHub.** O `rulesets.sh` passa a exigir, na `develop` e na `main`, os checks de `requiredChecks` (novo no `.standards.json`) aprovados e a branch atualizada, e fixa o método: merge commit na `develop`, squash na `main`. Antes de aplicar, confere se o PR mais recente tem todos os checks da lista, porque exigir um que não roda travaria todos os PRs.
+
+#### Alterado
+- **O CI roda só no PR.** O `ci.yml` semeado perde o gatilho de push, que repetia o que o PR já tinha testado, e ganha um job `changes`: PR só de documentação e o merge de volta da `main` pulam o `verify`. **Ao atualizar um projeto:** o `ci.yml` é do projeto; leve a mudança para ele, preencha `requiredChecks` e só então rode o `rulesets.sh`.
+- **A `develop` só muda por PR, inclusive no merge de volta.** Depois da release ou do hotfix, a `main` volta por uma branch `chore/back-merge-X.Y.Z`; a checagem recusa PR direto da `main`, que nunca estaria atualizada com a `develop`.
+- **Dependabot mensal.** O modelo passa de semanal para mensal; atualização de segurança continua chegando na hora.
 
 #### Corrigido
 - **O escopo `standards` passa a ser aceito por padrão.** O PR de atualização que o próprio padrão orienta (`chore(standards): sync to vX.Y.Z`) era recusado na checagem de título em projeto que não tivesse acrescentado o escopo à mão. O modelo do `.standards.json` já traz o escopo, e o `install.sh` o acrescenta à lista dos projetos que já existem, sem mexer nos outros (#23).
@@ -26,6 +32,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 #### Added
 - **Agents are no longer authors or co-authors.** The `standards` check refuses commits authored by an agent, `Co-Authored-By` lines from Claude, Codex, Copilot and the like, "Generated with …" footers and session links, in commits and in the PR body. Human co-authors and commits by bots such as Dependabot still pass. `install.sh` turns attribution off in `.claude/settings.json` and creates `.codex/config.toml`. **When updating a project:** an open PR with such commits needs its messages rewritten; merged history does not change.
+- **Merges need green CI, enforced by GitHub.** `rulesets.sh` now requires, on `develop` and `main`, the checks in `requiredChecks` (new in `.standards.json`) to pass and the branch to be up to date, and fixes the method: merge commit into `develop`, squash into `main`. Before applying, it checks that the latest PR has every listed check, because requiring one that never runs would block every PR.
+
+#### Changed
+- **CI runs on the PR only.** The seeded `ci.yml` loses the push trigger, which repeated what the PR had already tested, and gains a `changes` job: documentation-only PRs and the merge back of `main` skip `verify`. **When updating a project:** `ci.yml` belongs to the project; bring the change into it, fill in `requiredChecks` and only then run `rulesets.sh`.
+- **`develop` only changes through a PR, the merge back included.** After a release or hotfix, `main` comes back through a `chore/back-merge-X.Y.Z` branch; the check refuses a PR straight from `main`, which would never be up to date with `develop`.
+- **Monthly Dependabot.** The template goes from weekly to monthly; security updates still arrive at once.
 
 #### Fixed
 - **The `standards` scope is accepted by default.** The update PR the standard itself recommends (`chore(standards): sync to vX.Y.Z`) was refused by the title check in projects that had not added the scope by hand. The `.standards.json` template now has it, and `install.sh` adds it to the list of existing projects, leaving the others alone (#23).
