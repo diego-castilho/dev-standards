@@ -193,7 +193,8 @@ exhausted quota, for instance), merging stops with it; only the maintainer decid
 exception, by turning the ruleset off for as long as needed.
 
 **Check the base before every merge:** `gh pr view N --json baseRefName`. The hook refuses
-to merge a `main`-based PR that is neither a release nor a hotfix (Blocked).
+to merge a `main`-based PR that is neither a release nor a hotfix, a PR with a check red or still
+running, and any merge with `--admin` or through the API (Blocked).
 
 | PR | Method | Command |
 |---|---|---|
