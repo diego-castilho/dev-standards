@@ -3,7 +3,7 @@
 > 🇧🇷 [Versão em português](CONTRIBUTING.pt-BR.md). Both versions change together, in the
 > same PR, and CI checks that they have the same sections.
 
-<!-- standards:begin core v0.3.1 -->
+<!-- standards:begin core v0.5.0 -->
 
 ## Principles
 
@@ -138,6 +138,16 @@ the CHANGELOG entry.
 GitHub Pro on a private repository). To check:
 `git cat-file -p <sha> | grep -cE 'BEGIN (SSH|PGP) SIGNATURE'`. Merges and squashes made by
 GitHub are signed by it with PGP, not by your SSH key, and count too.
+
+**Authorship belongs to people.** Whoever decides, reviews and signs the commit is the author;
+the agent (Claude, Codex, Copilot…) is a tool. Commits and PRs carry no agent
+`Co-Authored-By`, no "Generated with …" footer and no session link, and the commit author is
+not the agent: GitHub counts all of that as a contributor, and the PR body becomes the merge
+message. CI rejects it (Auto, `check.sh authorship` and `check.sh body`). Co-authorship by
+another person and commits by bots such as Dependabot are still fine. The rule applies from now
+on: history is not rewritten. The standard's configuration already turns attribution off at the
+source, in `.claude/settings.json` (`attribution`) and `.codex/config.toml`
+(`commit_attribution`).
 
 ## Pull requests
 

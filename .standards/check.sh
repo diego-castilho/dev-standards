@@ -8,6 +8,8 @@
 #   check.sh title   <title> <head> <base>  PR title (Pull requests)
 #   check.sh subject <subject>              one commit subject (Commits)
 #   check.sh commits <base-sha> <head-sha>  commit subjects in the range (Commits)
+#   check.sh authorship <base-sha> <head-sha>  no agent as author or co-author (Commits)
+#   check.sh body    < <text>               no agent attribution in a PR body (Commits)
 #   check.sh bilingual                      EN/PT pairs have the same sections (Idiomas)
 #   check.sh docs                           no private network address in Markdown
 #   check.sh dependabot                     every update block waits 7+ days (cooldown)
@@ -30,6 +32,12 @@ TYPES='feat|fix|perf|refactor|style|docs|test|build|ci|chore|revert'
 SCOPED_TYPES='feat|fix|perf|refactor'
 BRANCH_PREFIXES='feat|fix|docs|refactor|perf|test|chore|ci|build'
 SEMVER='[0-9]+\.[0-9]+\.[0-9]+'
+# Coding agents, by the e-mail GitHub turns into a contributor. The address and
+# not the name: a person may be called Claude. Dependabot and other bots pass.
+AGENT_EMAIL='<(noreply@anthropic\.com|(noreply|codex)@openai\.com|cursoragent@cursor\.com|([0-9]+\+)?((copilot|claude)(\[bot\])?|(copilot-swe-agent|chatgpt-codex-connector|cursor|devin-ai-integration|gemini-code-assist|google-labs-jules)\[bot\])@users\.noreply\.github\.com)>'
+# Lines agents add to commit messages and PR bodies. Anchored to the start of
+# the line, so prose and `quoted` examples about the rule pass.
+AGENT_LINE="^[[:space:]]*co-authored-by:.*${AGENT_EMAIL}|^[^[:alnum:]\`]*generated (with|by) \[?(claude|codex|chatgpt|openai|copilot|github copilot|cursor|gemini|devin)|^[[:space:]]*claude-session:|^[[:space:]]*https://claude\.ai/code/session_"
 SUBJECT_AIM=72
 SUBJECT_MAX=100
 
@@ -122,6 +130,34 @@ check_commits() { # base head
   [ "$errors" -eq "$before" ] && ok "commits: $n no intervalo, todos no formato"
 }
 
+# Agent attribution in a text on stdin; $1 names the text in the message.
+check_agent_lines() {
+  local what="$1" hits h
+  hits="$(grep -iE -- "$AGENT_LINE" || true)"
+  [ -z "$hits" ] && return 0
+  while IFS= read -r h; do err "autoria: $what tem atribuição de agente: ${h%$'\r'}"; done <<< "$hits"
+}
+
+check_body() {
+  local before=$errors
+  check_agent_lines "a descrição do PR"
+  [ "$errors" -eq "$before" ] && ok "autoria: descrição do PR sem atribuição de agente"
+}
+
+# Merges included: their message also reaches develop.
+check_authorship() { # base head
+  local before=$errors n=0 sha who
+  while IFS= read -r sha; do
+    [ -z "$sha" ] && continue
+    n=$((n+1))
+    while IFS= read -r who; do
+      if grep -qiE -- "$AGENT_EMAIL" <<< "$who"; then err "autoria: commit ${sha:0:7} é de um agente ($who); refaça com o seu nome (git commit --amend --reset-author)"; fi
+    done < <(git show -s --format='%an <%ae>%n%cn <%ce>' "$sha" | sort -u)
+    check_agent_lines "commit ${sha:0:7}" < <(git show -s --format=%B "$sha")
+  done < <(git rev-list "$1..$2")
+  [ "$errors" -eq "$before" ] && ok "autoria: $n commit(s) sem agente como autor ou coautor"
+}
+
 check_bilingual() {
   local before=$errors f pt en_h pt_h pairs=0
   for f in README.md CONTRIBUTING.md SECURITY.md; do
@@ -181,10 +217,12 @@ case "${1:-}" in
   title)     check_title "${2:?title}" "${3:?head}" "${4:?base}" ;;
   subject)   b=$errors; check_subject "commit" "${2:?subject}"; [ "$errors" -eq "$b" ] && ok "commit: ${2}" ;;
   commits)   check_commits "${2:?base}" "${3:?head}" ;;
+  authorship) check_authorship "${2:?base}" "${3:?head}" ;;
+  body)      check_body ;;
   bilingual) check_bilingual ;;
   docs)      check_docs ;;
   dependabot) check_dependabot ;;
   all-local) check_config; check_bilingual; check_docs; check_dependabot ;;
-  *) sed -n '2,19p' "$0"; exit 2 ;;
+  *) sed -n '2,21p' "$0"; exit 2 ;;
 esac
 [ "$errors" -eq 0 ]

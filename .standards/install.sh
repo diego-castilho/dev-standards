@@ -67,7 +67,7 @@ OWNED=(
 )
 # Files seeded once, then owned by the project. The xrepo template is the
 # project's because each repository fills in who sends it requests.
-SEEDED=( .github/workflows/ci.yml .github/dependabot.yml docs/adr/README.md .github/ISSUE_TEMPLATE/xrepo-request.md )
+SEEDED=( .github/workflows/ci.yml .github/dependabot.yml docs/adr/README.md .github/ISSUE_TEMPLATE/xrepo-request.md .codex/config.toml )
 
 # Replace every managed block of $2 (target) with the same-named block of $1.
 replace_blocks() { # src target
@@ -147,6 +147,8 @@ merge_settings() {
       say "se eles fazem o mesmo papel, rode de novo com --replace-hooks"
     fi
   fi
+  # Agents do not sign authorship (CONTRIBUTING, Commits).
+  jq --slurpfile std "$s" '.attribution = $std[0].attribution' "$d" > "$tmp" && mv "$tmp" "$d"
   # Add each standard hook entry unless a hook with the same command is already there.
   jq --slurpfile std "$s" '
     reduce ($std[0].hooks | to_entries[]) as $ev (.;
@@ -154,7 +156,7 @@ merge_settings() {
         if ([.hooks[$ev.key][]?.hooks[]?.command] | index($entry.hooks[0].command)) then .
         else .hooks[$ev.key] = ((.hooks[$ev.key] // []) + [$entry]) end))
   ' "$d" > "$tmp" && mv "$tmp" "$d"
-  say "mesclado: .claude/settings.json (hooks do padrão acrescentados, o resto mantido)"
+  say "mesclado: .claude/settings.json (hooks do padrão e attribution vazia; o resto mantido)"
 }
 
 # Skills arrive through gh skill, pinned to this version's tag, so that
@@ -187,6 +189,8 @@ if [ "$mode" = into ]; then
   for f in "${SEEDED[@]}"; do seed "$f" < "$src/$f"; done
   merge_claude_md
   merge_settings
+  grep -q '^commit_attribution' "$dest/.codex/config.toml" ||
+    say "atenção: .codex/config.toml sem commit_attribution = \"\" (coautoria do Codex; o CI recusa)"
 else
   # --here: the repository came from the template; turn it into the project.
   for f in README.md README.pt-BR.md CHANGELOG.md; do
