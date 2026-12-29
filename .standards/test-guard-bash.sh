@@ -29,7 +29,13 @@ printf '%s\n' "$*" >> "$FAKE_GH_LOG"
 printf '%s\n' "$FAKE_GH_PR"
 EOF
 chmod +x "$tmp/gh"
-pr() { jq -cn --arg b "$1" --arg t "$2" '{baseRefName: $b, title: $t}'; } # base title
+run() { jq -cn --arg n "$1" --arg c "$2" --arg at "${3:-2026-01-01T00:00:00Z}" \
+  '{name: $n, workflowName: "CI", startedAt: $at} + (if $c == "PENDING" then {status: "QUEUED", conclusion: ""} else {status: "COMPLETED", conclusion: $c} end)'; }
+green="$(run verify SUCCESS)"
+pr() { # base title [check…]; one green check when none is given, "none" for no checks
+  local b="$1" t="$2"; shift 2; [ $# -eq 0 ] && set -- "$green"; [ "$1" = none ] && shift
+  printf '%s\n' "$@" | jq -cs --arg b "$b" --arg t "$t" '{baseRefName: $b, title: $t, statusCheckRollup: .}'
+}
 
 check() { # $1 expected (allow|ask|deny), $2 command, $3 optional PR the stub gh returns
   n=$((n+1))
@@ -80,6 +86,45 @@ check deny 'cd x && git push origin main && echo ok'
 check deny 'git push --force origin develop'
 check deny 'gh pr merge 2 --merge' "$(pr main 'chore(deps): bump foo')"
 
+# deny — merge without green checks
+check allow 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' "$green" "$(run e2e SKIPPED)")"
+check deny 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' "$green" "$(run e2e FAILURE)")"
+check deny 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' "$(run verify CANCELLED)")"
+check deny 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' "$(run verify PENDING)")"
+check allow 'gh pr merge 5 --merge --auto' "$(pr develop 'feat(x): y' "$(run verify PENDING)")"
+check allow 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' "$(run verify CANCELLED)" "$(run verify SUCCESS 2026-01-02T00:00:00Z)")"
+check deny 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' "$green" "$(run verify PENDING 0001-01-01T00:00:00Z)")"
+check deny 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' '{"context": "snyk", "state": "FAILURE"}')"
+check ask 'gh pr merge 5 --merge' "$(pr develop 'feat(x): y' none)"
+check deny 'gh pr merge 3 --squash --subject "release: v1.4.0"' "$(pr main 'release: v1.4.0' "$(run verify FAILURE)")"
+check deny 'gh pr merge 5 --merge --admin' "$(pr develop 'feat(x): y')"
+
+# deny — skipping the git hooks
+check deny 'git commit --no-verify -m "docs: x"'
+check deny 'git commit -nm "docs: x"'
+check deny 'git commit -m "docs: x" -n'
+check deny 'git push --no-verify origin feat/x'
+check deny 'git -C /tmp/wt commit --amend --no-edit --no-verify'
+check deny 'git -c core.hooksPath=/dev/null commit -m "docs: x"'
+check allow 'git commit -m "docs: never use --no-verify or -n"'
+check allow "git commit -am 'docs: x'"
+check allow 'git commit --amend --no-edit -S'
+check allow 'git commit --no-gpg-sign -m "docs: x"'       # local only: pre-push refuses it
+check allow 'git log -n 5 && git commit -m "docs: x"'
+check allow 'git push -n origin feat/x'                    # dry run
+
+# deny — merge and commit through the API
+check deny 'gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge'
+check deny 'gh api --method=PUT repos/o/r/contents/a.md -f message=x'
+check deny 'gh api repos/o/r/git/refs -f ref=refs/heads/x -f sha=abc'
+check deny "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'"
+check deny "gh api graphql -f query='mutation {
+  createCommitOnBranch(input: {}) { clientMutationId } }'"
+check allow 'gh api repos/o/r/contents/a.md'
+check allow 'gh api repos/o/r/pulls/5/merge'
+check allow 'gh api repos/o/r/git/refs --jq ".[].ref"'
+check allow 'gh api repos/o/r/rulesets'
+
 # a match early in a command longer than a pipe buffer is still a match
 check deny "git push origin main
 $(yes 'echo padding' | head -8000)"
@@ -92,6 +137,12 @@ asked_gh 'pr view 99'
 check allow 'gh pr merge 99 --merge' "$(pr develop 'feat(x): something')"   # same number, PR into develop (#19)
 check deny 'gh pr merge 99 -R owner/app --merge' "$(pr main 'feat(x): something')"
 asked_gh 'pr view 99 -R owner/app'
+check ask 'gh api -X PUT repos/o/r/rulesets/1 --input r.json'
+check ask 'git config core.hooksPath .husky'
+check ask 'git config --local commit.gpgsign false'
+check ask 'git config --unset core.hooksPath'
+check allow 'git config --get core.hooksPath'
+check allow 'git config core.hooksPath'
 check ask 'git tag -s v1.4.0 -m v1.4.0 origin/main'
 check ask 'git tag -d v1.4.0'
 check ask 'git push origin v1.4.0'
