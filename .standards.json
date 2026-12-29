@@ -1,5 +1,5 @@
 {
-  "standardsVersion": "0.4.0",
+  "standardsVersion": "0.5.0",
   "project": {
     "name": "dev-standards",
     "repo": "diego-castilho/dev-standards"
@@ -16,10 +16,12 @@
     "docs",
     "changelog",
     "deps",
-    "release"
+    "release",
+    "standards"
   ],
   "verify": ".standards/verify.sh",
   "verifyRunsIn": "ci",
+  "requiredChecks": ["padrão · standards", "changes", "verify"],
   "release": {
     "versionFiles": [
       ".standards/VERSION",

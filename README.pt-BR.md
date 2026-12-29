@@ -52,12 +52,13 @@ existe, e atualiza depois sem sobrescrever o que é próprio do seu projeto.
    git switch -c develop && git push -u origin develop
    .standards/issue-types.sh setup  # uma vez por conta ou organização
    .standards/labels.sh --prune
-   .standards/rulesets.sh          # em repositório privado, exige GitHub Pro
    ```
 
 3. Preencha o `.standards.json` (escopos, `verify`, release, produção) e as seções do
    projeto no `CLAUDE.md` e nos `CONTRIBUTING*.md`.
 4. Primeiro commit: `chore(standards): adopt dev-standards X.Y.Z`, por PR para a `develop`.
+5. Com os checks desse PR rodados, `.standards/rulesets.sh` passa a exigi-los (em repositório
+   privado, precisa do GitHub Pro).
 
 ### Projeto que já existe
 
@@ -87,6 +88,9 @@ são substituídos; no Markdown, só os blocos gerenciados mudam:
 
 As skills `/release`, `/hotfix` e `/xrepo` são instaladas com `gh skill`, fixadas na mesma tag;
 `gh skill list` mostra de onde cada uma veio. Abra o resultado como `chore(standards): sync to vX.Y.Z`.
+
+O `ci.yml`, o `dependabot.yml` e o `requiredChecks` são do projeto: o CHANGELOG diz quando uma
+versão pede mudança neles. Depois do merge, rode `.standards/rulesets.sh`.
 
 ## Versionamento
 

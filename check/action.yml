@@ -9,11 +9,11 @@
 # The checks run from this action's copy of .standards/check.sh, so the
 # version in the tag is the version enforced, whatever sits in the project.
 # Checks: .standards.json, branch name and base, PR title, every commit
-# subject (PRs into develop), EN/PT section parity, private addresses in
+# subject (PRs into develop), no agent as author or co-author, EN/PT section parity, private addresses in
 # Markdown, and the Actions lockfile.
 # ============================================================================
 name: dev-standards check
-description: Branch, PR title, commit subjects, bilingual docs, sensitive data and the Actions lockfile, on a pull request.
+description: Branch, PR title, commit subjects, authorship, bilingual docs, sensitive data and the Actions lockfile, on a pull request.
 inputs:
   github-token:
     description: Token to read the actions pinned in the lockfile.
@@ -49,6 +49,23 @@ runs:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: bash "$GITHUB_ACTION_PATH/../.standards/check.sh" commits "$BASE_SHA" "$HEAD_SHA"
+
+    # A hotfix branch goes straight into main, so its commits are checked here.
+    # The release PR is not: it carries the whole history of develop.
+    - name: Autoria dos commits
+      if: github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/')
+      shell: bash
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: bash "$GITHUB_ACTION_PATH/../.standards/check.sh" authorship "$BASE_SHA" "$HEAD_SHA"
+
+    # The PR body becomes the message of the merge commit.
+    - name: Autoria na descrição do PR
+      shell: bash
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
+      run: printf '%s\n' "$PR_BODY" | bash "$GITHUB_ACTION_PATH/../.standards/check.sh" body
 
     - name: Documentos EN/PT
       shell: bash

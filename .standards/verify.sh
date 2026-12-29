@@ -5,9 +5,9 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 echo "· sintaxe dos scripts"
-for f in .standards/*.sh .claude/hooks/*.sh; do bash -n "$f"; done
+for f in .standards/*.sh .standards/hooks/* .claude/hooks/*.sh; do bash -n "$f"; done
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck -S warning .standards/*.sh .claude/hooks/*.sh
+  shellcheck -S warning .standards/*.sh .standards/hooks/* .claude/hooks/*.sh
 else
   echo "  (shellcheck ausente; pulado)"
 fi
@@ -31,6 +31,15 @@ bash .standards/test-guard-bash.sh
 
 echo "· checagens"
 bash .standards/test-check.sh
+
+echo "· hooks do git"
+bash .standards/test-git-hooks.sh
+
+echo "· instalador"
+bash .standards/test-install.sh
+
+echo "· rulesets"
+bash .standards/test-rulesets.sh
 
 echo "· padrão"
 bash .standards/check.sh all-local
