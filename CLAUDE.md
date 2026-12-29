@@ -47,8 +47,9 @@ Pare e peça confirmação explícita ao usuário, mesmo que o pedido pareça co
   do usuário.
 
 Autorização vale para aquela ação, naquele momento. Os hooks pedem confirmação nesses casos
-e **bloqueiam** push direto na `main` e merge de PR com base `main` que não seja de release
-ou de hotfix. Se um hook ou o classificador bloquear, **não contorne**: explique o que ia
+e **bloqueiam** push direto na `main`, merge de PR com base `main` que não seja de release
+ou de hotfix, merge com check vermelho ou rodando ou com `--admin`, `--no-verify`, e merge ou
+commit pela API. Mudar rulesets, hooks do git ou assinatura também pede confirmação. Se um hook ou o classificador bloquear, **não contorne**: explique o que ia
 fazer e espere.
 
 Merge na `develop` não precisa de parada: com CI verde e base `develop` conferida, faça o

@@ -193,7 +193,8 @@ exatamente o que foi testado. Se o Actions parar (cota esgotada, por exemplo), o
 junto; quem decide abrir exceção é o mantenedor, desligando o ruleset pelo tempo necessário.
 
 **Confira a base antes de todo merge:** `gh pr view N --json baseRefName`. O hook recusa o
-merge de PR com base `main` que não seja de release ou de hotfix (Bloqueado).
+merge de PR com base `main` que não seja de release ou de hotfix, de PR com check vermelho ou
+ainda rodando, com `--admin` ou pela API (Bloqueado).
 
 | PR | Método | Comando |
 |---|---|---|

@@ -416,8 +416,8 @@ flowchart TD
 ```mermaid
 flowchart LR
   CMD["comando Bash do agente"] --> HK{"guard-bash.sh"}
-  HK -- "push na main · force-push na develop<br/>merge de PR para a main que não é release/hotfix" --> NO["Bloqueado"]
-  HK -- "tag · GitHub Release · squash na main<br/>produção · rm fora do /tmp · drop no banco<br/>escrita em repo irmão" --> ASK["Confirma"]
+  HK -- "push na main · force-push na develop<br/>merge de PR para a main que não é release/hotfix<br/>merge com check vermelho ou rodando, ou com --admin<br/>--no-verify · merge ou commit pela API" --> NO["Bloqueado"]
+  HK -- "tag · GitHub Release · squash na main<br/>rulesets, hooks ou assinatura desligados<br/>produção · rm fora do /tmp · drop no banco<br/>escrita em repo irmão" --> ASK["Confirma"]
   HK -- "o resto" --> OK["segue"]
   PUSH["push de qualquer pessoa ou agente"] --> RS{"ruleset do GitHub"}
   RS -- "main ou develop sem PR · check vermelho<br/>branch desatualizada · force-push · deleção<br/>commit sem assinatura" --> NO
