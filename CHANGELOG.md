@@ -12,6 +12,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+### 🇧🇷 Português
+
+#### Corrigido
+- **O escopo `standards` passa a ser aceito por padrão.** O PR de atualização que o próprio padrão orienta (`chore(standards): sync to vX.Y.Z`) era recusado na checagem de título em projeto que não tivesse acrescentado o escopo à mão. O modelo do `.standards.json` já traz o escopo, e o `install.sh` o acrescenta à lista dos projetos que já existem, sem mexer nos outros (#23).
+
+### 🇺🇸 English
+
+#### Fixed
+- **The `standards` scope is accepted by default.** The update PR the standard itself recommends (`chore(standards): sync to vX.Y.Z`) was refused by the title check in projects that had not added the scope by hand. The `.standards.json` template now has it, and `install.sh` adds it to the list of existing projects, leaving the others alone (#23).
+
 ## [0.4.0] - 2026-12-07
 
 ### 🇧🇷 Português
