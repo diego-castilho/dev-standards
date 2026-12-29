@@ -10,6 +10,8 @@
 #   check.sh commits <base-sha> <head-sha>  commit subjects in the range (Commits)
 #   check.sh authorship <base-sha> <head-sha>  no agent as author or co-author (Commits)
 #   check.sh body    < <text>               no agent attribution in a PR body (Commits)
+#   check.sh message <file>                 message being committed (commit-msg hook)
+#   check.sh push    <remote> < <refs>      what is about to be pushed (pre-push hook)
 #   check.sh bilingual                      EN/PT pairs have the same sections (Idiomas)
 #   check.sh docs                           no private network address in Markdown
 #   check.sh dependabot                     every update block waits 7+ days (cooldown)
@@ -123,13 +125,13 @@ check_title() { # title head base
   [ "$errors" -eq "$before" ] && ok "título: $title"
 }
 
-check_commits() { # base head
-  local range="$1..$2" before=$errors n=0 s
+check_commits() { # revisions, as git rev-list takes them
+  local before=$errors n=0 s
   while IFS= read -r s; do
     [ -z "$s" ] && continue
     n=$((n+1))
     check_subject "commit" "$s"
-  done < <(git log --no-merges --format='%s' "$range")
+  done < <(git log --no-merges --format='%s' "$@")
   [ "$errors" -eq "$before" ] && ok "commits: $n no intervalo, todos no formato"
 }
 
@@ -148,7 +150,7 @@ check_body() {
 }
 
 # Merges included: their message also reaches develop.
-check_authorship() { # base head
+check_authorship() { # revisions, as git rev-list takes them
   local before=$errors n=0 sha who
   while IFS= read -r sha; do
     [ -z "$sha" ] && continue
@@ -157,8 +159,56 @@ check_authorship() { # base head
       if grep -qiE -- "$AGENT_EMAIL" <<< "$who"; then err "autoria: commit ${sha:0:7} é de um agente ($who); refaça com o seu nome (git commit --amend --reset-author)"; fi
     done < <(git show -s --format='%an <%ae>%n%cn <%ce>' "$sha" | sort -u)
     check_agent_lines "commit ${sha:0:7}" < <(git show -s --format=%B "$sha")
-  done < <(git rev-list "$1..$2")
+  done < <(git rev-list "$@")
   [ "$errors" -eq "$before" ] && ok "autoria: $n commit(s) sem agente como autor ou coautor"
+}
+
+# The message git hands to commit-msg. Merges and autosquash commits are fine
+# here: the first are not Conventional Commits, and the second are refused at
+# the push if they were not squashed.
+check_message() { # file
+  local text s
+  text="$(sed '/^# -* >8 -*$/,$d' "$1" | grep -v '^#' || true)"
+  s="$(sed -n '/[^[:space:]]/{p;q;}' <<< "$text")"
+  [ -z "$s" ] && return 0
+  if ! [[ "$s" =~ ^(Merge\ |(fixup|squash|amend)!\ ) ]]; then check_subject "commit" "$s"; fi
+  check_agent_lines "a mensagem" <<< "$text"
+}
+
+# Unsigned commits are fine locally (the key may be out of reach), never on GitHub.
+check_signatures() { # revisions, as git rev-list takes them
+  local before=$errors n=0 sha header
+  while IFS= read -r sha; do
+    [ -z "$sha" ] && continue
+    n=$((n+1)); header="$(git cat-file commit "$sha" | sed '/^$/q')"
+    grep -q '^gpgsig' <<< "$header" || err "assinatura: commit ${sha:0:7} sem assinatura: $(git show -s --format=%s "$sha")"
+  done < <(git rev-list "$@")
+  [ "$errors" -eq "$before" ] && ok "assinatura: $n commit(s) assinados"
+}
+
+# stdin: "<local ref> <local sha> <remote ref> <remote sha>" per ref, from git.
+# Checks the commits no branch of the remote has yet.
+check_push() { # remote name (or URL)
+  local lsha rref rsha branch base known="--remotes"
+  if git remote | grep -xF -- "$1" >/dev/null; then known="--remotes=$1"; fi
+  while read -r _ lsha rref rsha; do
+    case "$rref" in refs/heads/*) branch="${rref#refs/heads/}" ;; *) continue ;; esac
+    [[ "$lsha" =~ ^0+$ ]] && continue                 # deleting the branch
+    case "$branch" in
+      main|develop)
+        # Creating the branch is the start of a project; after that, only PRs.
+        [[ "$rsha" =~ ^0+$ ]] || err "push: a $branch só muda por PR (CONTRIBUTING, Fluxo de branches)"
+        continue ;;
+      hotfix/*) base=main ;;
+      *) base=develop ;;
+    esac
+    check_branch "$branch" "$base"
+    check_commits "$lsha" --not "$known"
+    check_authorship "$lsha" --not "$known"
+    check_signatures "$lsha" --not "$known"
+    # The documents are read from the checkout, so only when it is what goes up.
+    if [ "$lsha" = "$(git rev-parse HEAD)" ]; then check_config; check_bilingual; check_docs; check_dependabot; fi
+  done
 }
 
 check_bilingual() {
@@ -219,13 +269,15 @@ case "${1:-}" in
   branch)    check_branch "${2:?head}" "${3:?base}" ;;
   title)     check_title "${2:?title}" "${3:?head}" "${4:?base}" ;;
   subject)   b=$errors; check_subject "commit" "${2:?subject}"; [ "$errors" -eq "$b" ] && ok "commit: ${2}" ;;
-  commits)   check_commits "${2:?base}" "${3:?head}" ;;
-  authorship) check_authorship "${2:?base}" "${3:?head}" ;;
+  commits)   check_commits "${2:?base}..${3:?head}" ;;
+  authorship) check_authorship "${2:?base}..${3:?head}" ;;
+  message)   check_message "${2:?file}" ;;
+  push)      check_push "${2:?remote}" ;;
   body)      check_body ;;
   bilingual) check_bilingual ;;
   docs)      check_docs ;;
   dependabot) check_dependabot ;;
   all-local) check_config; check_bilingual; check_docs; check_dependabot ;;
-  *) sed -n '2,21p' "$0"; exit 2 ;;
+  *) sed -n '2,23p' "$0"; exit 2 ;;
 esac
 [ "$errors" -eq 0 ]
