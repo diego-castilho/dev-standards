@@ -72,9 +72,9 @@ troca a branch debaixo da outra. Por isso:
 A assinatura pode pedir aprovação a cada uso (chave no 1Password, por exemplo). Se falhar
 com o usuário ausente: commite localmente sem assinar, empilhe as branches e **não faça
 push**. Quando ele voltar, reassine a pilha a partir do topo com
-`git rebase --update-refs --exec 'git commit --amend --no-edit --no-verify -S' develop` e
+`git rebase --update-refs --exec 'git commit --amend --no-edit -S' develop` e
 confira cada commit com `git cat-file -p <sha> | grep -c 'BEGIN SSH SIGNATURE'`. Nada sem
-assinatura chega ao GitHub.
+assinatura chega ao GitHub: o `pre-push` recusa.
 
 **O agente não assina autoria.** Nada de `Co-Authored-By` de agente, "Generated with …" ou link
 de sessão em commit ou PR, mesmo que o ambiente mande acrescentar: o CI recusa

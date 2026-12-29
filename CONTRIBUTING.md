@@ -140,6 +140,14 @@ GitHub Pro on a private repository). To check:
 `git cat-file -p <sha> | grep -cE 'BEGIN (SSH|PGP) SIGNATURE'`. Merges and squashes made by
 GitHub are signed by it with PGP, not by your SSH key, and count too.
 
+**Mistakes show up before the push.** The git hooks in `.standards/hooks/` use the same
+`check.sh` as CI: `commit-msg` checks the subject and the authorship, and `pre-push` checks the
+branch name, the new commits, the signature and the documents, and refuses a push to `main` or
+`develop`. Hooks do not come with a clone: `.standards/git-hooks.sh` turns both on once per clone
+(the installer and the agent's session start hook already do it) and, if the clone uses other
+hooks, warns instead of replacing them. If a hook refuses, fix the commit instead of using
+`--no-verify`: CI would refuse it all the same.
+
 **Authorship belongs to people.** Whoever decides, reviews and signs the commit is the author;
 the agent (Claude, Codex, Copilot…) is a tool. Commits and PRs carry no agent
 `Co-Authored-By`, no "Generated with …" footer and no session link, and the commit author is
