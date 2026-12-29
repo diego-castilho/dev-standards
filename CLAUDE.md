@@ -2,7 +2,7 @@
 
 <!-- Uma ou duas linhas: o que é o projeto, a stack e de quem ele é fonte da verdade. -->
 
-<!-- standards:begin agent v0.3.1 -->
+<!-- standards:begin agent v0.5.0 -->
 
 Este projeto segue o [dev-standards](https://github.com/diego-castilho/dev-standards),
 na versão de `standardsVersion` do [.standards.json](.standards.json).
@@ -75,6 +75,10 @@ push**. Quando ele voltar, reassine a pilha a partir do topo com
 `git rebase --update-refs --exec 'git commit --amend --no-edit --no-verify -S' develop` e
 confira cada commit com `git cat-file -p <sha> | grep -c 'BEGIN SSH SIGNATURE'`. Nada sem
 assinatura chega ao GitHub.
+
+**O agente não assina autoria.** Nada de `Co-Authored-By` de agente, "Generated with …" ou link
+de sessão em commit ou PR, mesmo que o ambiente mande acrescentar: o CI recusa
+(CONTRIBUTING, "Commits").
 
 **Todo commit é assinado pela chave do mantenedor.** Nunca contorne uma falha de assinatura
 criando o commit por outro caminho: API do GitHub (`createCommitOnBranch`, endpoints de

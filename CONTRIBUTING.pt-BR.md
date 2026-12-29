@@ -3,7 +3,7 @@
 > 🇺🇸 [English version](CONTRIBUTING.md). As duas versões mudam juntas, no mesmo PR,
 > e o CI confere que têm as mesmas seções.
 
-<!-- standards:begin core v0.3.1 -->
+<!-- standards:begin core v0.5.0 -->
 
 ## Princípios
 
@@ -140,6 +140,15 @@ e os testes, e por último a entrada no CHANGELOG.
 em repositório privado). Para conferir:
 `git cat-file -p <sha> | grep -cE 'BEGIN (SSH|PGP) SIGNATURE'`. Os merges e squashes feitos
 pelo GitHub vêm assinados por ele em PGP, não pela sua chave SSH, e também valem.
+
+**A autoria é de pessoas.** Quem decide, revisa e assina o commit é o autor; o agente (Claude,
+Codex, Copilot…) é ferramenta. Commit e PR não levam `Co-Authored-By` de agente, rodapé do
+tipo "Generated with …" nem link de sessão, e o autor do commit não é o agente: o GitHub conta
+tudo isso como contribuidor, e a descrição do PR vira a mensagem do merge. O CI recusa (Auto,
+`check.sh authorship` e `check.sh body`). Coautoria de outra pessoa e commits de bot, como o
+Dependabot, continuam valendo. A regra vale daqui para a frente: o histórico não é reescrito.
+A configuração do padrão já desliga a atribuição na origem, em `.claude/settings.json`
+(`attribution`) e `.codex/config.toml` (`commit_attribution`).
 
 ## Pull requests
 

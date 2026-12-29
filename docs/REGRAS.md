@@ -1,6 +1,6 @@
 # Regras do projeto, num mapa
 
-<!-- standards:begin map v0.3.1 -->
+<!-- standards:begin map v0.5.0 -->
 
 O mapa visual de tudo o que é regra para desenvolver, versionar e publicar neste projeto: o
 que fazer, em que ordem, quando parar e o que a automação garante.
@@ -217,6 +217,7 @@ flowchart LR
 | Formato, tipo, escopo, tamanho, ponto final | Auto (action `check`) |
 | Corpo explica o problema | Doc |
 | Commits, merges e tags assinados pela chave do mantenedor (SSH) | Bloqueado na `main` e na `develop` (GitHub) |
+| Sem coautoria, rodapé ou link de sessão de agente em commit e PR; autor é sempre pessoa (ou bot de automação) | Auto (action `check`) |
 | Assinatura falhou: nunca contornar pela API, pela web ou com outra chave | Doc (CLAUDE.md) |
 | Só automação em workflow (bot) commita pela API, para sair assinada pelo GitHub | Doc |
 
@@ -421,7 +422,7 @@ flowchart LR
 |---|---|
 | `.claude/hooks/guard-bash.sh` | as paradas acima, com caminhos e containers de produção do `.standards.json` |
 | `.claude/hooks/session-start.sh` | o estado do checkout, issues e PRs no início de cada conversa |
-| action `dev-standards/check` (CI) | branch, título, commits, paridade EN/PT, IP privado em Markdown, lockfile de Actions |
+| action `dev-standards/check` (CI) | branch, título, commits, autoria sem agente, paridade EN/PT, IP privado em Markdown, lockfile de Actions |
 | `ci.yml` (CI) | o `verify` do projeto (ou aviso, com `verifyRunsIn: "local"`) |
 | `rulesets.sh` (GitHub) | `main` só por PR; `main` e `develop` sem force-push, sem deleção e com commits assinados; títulos de merge e squash vindos do PR; rebase desligado |
 | Releases imutáveis (GitHub) | tag e arquivos de uma release publicada não mudam |
