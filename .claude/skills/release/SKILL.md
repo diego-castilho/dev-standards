@@ -101,13 +101,17 @@ Os hooks pedem confirmação em cada um: é esperado.
 ## 5. `main` de volta para `develop`
 
 ```bash
-git switch develop && git pull --ff-only
+git fetch -q origin
+git switch -c chore/back-merge-X.Y.Z origin/develop
 git merge --no-ff -S origin/main -m "Merge branch 'main' into develop"
-git push origin develop
+git push -u origin chore/back-merge-X.Y.Z
+gh pr create --base develop --title "chore(release): merge main back after X.Y.Z" --body "Refs vX.Y.Z"
+gh pr merge N --merge --delete-branch   # com os checks verdes
 ```
 
-Conflito só no CHANGELOG ou nos arquivos de versão: fique com o conteúdo da `develop` e a
-versão nova.
+Não abra o PR direto da `main`: ela nunca está atualizada com a `develop`, que é o que o ruleset
+exige. O PR costuma não mostrar arquivo alterado, e aí o CI pesado é pulado. Conflito só no
+CHANGELOG ou nos arquivos de versão: fique com o conteúdo da `develop` e a versão nova.
 
 ## 6. Produção
 

@@ -67,13 +67,16 @@ com `--latest`, e produção só com **PARE**.
 ## 5. `main` de volta para `develop` (não pule)
 
 ```bash
-git switch develop && git pull --ff-only
+git fetch -q origin
+git switch -c chore/back-merge-X.Y.Z origin/develop
 git merge --no-ff -S origin/main -m "Merge branch 'main' into develop"
 ```
 
 Conflito esperado no CHANGELOG: o resultado tem o `[Unreleased]` da `develop` intacto no
 topo e a seção `[X.Y.Z]` do hotfix logo abaixo, antes da versão anterior. Nos arquivos de
-versão, fica a versão do hotfix. Rode o `verify` e faça o push.
+versão, fica a versão do hotfix. Rode o `verify`, faça o push da branch e abra o PR para a
+`develop`, título `chore(release): merge main back after X.Y.Z`, merge commit com os checks
+verdes.
 
 ## 6. Fechar a issue
 
