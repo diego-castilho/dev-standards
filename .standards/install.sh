@@ -205,7 +205,13 @@ say "gerado: .github/workflows/standards.yml (dev-standards/check@v${version})"
 
 subst < "$src/.standards/templates/standards.json" | seed .standards.json
 if [ -f "$dest/.standards.json" ]; then
-  tmp="$(mktemp)"; jq --arg v "$version" '.standardsVersion = $v' "$dest/.standards.json" > "$tmp" && mv "$tmp" "$dest/.standards.json"
+  # The sync PR is titled "chore(standards): …", so the project's list needs
+  # the scope: the file is the project's and the seed above does not touch it.
+  jq -e '(.commitScopes | type) == "array" and (.commitScopes | index("standards") == null)' "$dest/.standards.json" >/dev/null &&
+    say "escopo acrescentado em commitScopes: standards"
+  tmp="$(mktemp)"; jq --arg v "$version" '.standardsVersion = $v
+    | if (.commitScopes | type) == "array" and (.commitScopes | index("standards") == null) then .commitScopes += ["standards"] else . end' \
+    "$dest/.standards.json" > "$tmp" && mv "$tmp" "$dest/.standards.json"
   say "standardsVersion = ${version}"
 fi
 subst < "$src/.standards/templates/CHANGELOG.md" | seed CHANGELOG.md
