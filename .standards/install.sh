@@ -60,6 +60,7 @@ OWNED=(
   .github/ISSUE_TEMPLATE/question.yml .github/ISSUE_TEMPLATE/config.yml
   .standards/VERSION .standards/check.sh .standards/install.sh .standards/labels.sh
   .standards/labels.json .standards/issue-types.sh .standards/issue-types.json .standards/rulesets.sh .standards/test-guard-bash.sh .standards/test-check.sh
+  .standards/git-hooks.sh .standards/hooks/commit-msg .standards/hooks/pre-push
   .standards/templates/CHANGELOG.md .standards/templates/README.md
   .standards/templates/README.pt-BR.md .standards/templates/standards.json
   .standards/templates/standards.yml
@@ -98,7 +99,7 @@ copy_owned() { # relative path
   elif ! cmp -s "$s" "$d" 2>/dev/null; then
     cp "$s" "$d"; say "copiado: $f"
   fi
-  case "$f" in *.sh) chmod +x "$d" ;; esac
+  case "$f" in *.sh|.standards/hooks/*) chmod +x "$d" ;; esac
 }
 
 seed() { # relative path, content on stdin
@@ -226,6 +227,11 @@ if [ ! -f "$dest/README.md" ] && [ ! -f "$dest/README.pt-BR.md" ]; then
   subst < "$src/.standards/templates/README.pt-BR.md" | seed README.pt-BR.md
 elif [ ! -f "$dest/README.md" ] || [ ! -f "$dest/README.pt-BR.md" ]; then
   say "atenção: README.md e README.pt-BR.md precisam existir juntos (check bilingual)"
+fi
+
+# Hooks are per clone; other hooks already there are left alone, with a warning.
+if git -C "$dest" rev-parse --git-dir >/dev/null 2>&1; then
+  say "$( (cd "$dest" && bash .standards/git-hooks.sh) || true)"
 fi
 
 cat <<EOF

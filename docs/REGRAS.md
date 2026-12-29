@@ -99,7 +99,7 @@ flowchart TD
   B --> K1["commit 1 · spec<br/>docs: contrato, modelo, ADR"]
   K1 --> K2["commit 2 · implementação<br/>código + teste que falha sem ela"]
   K2 --> K3["commit 3 · changelog<br/>[Unreleased] em PT e EN"]
-  K3 --> V{"verify local passa?"}
+  K3 --> V{"commit-msg, pre-push<br/>e verify local passam?"}
   V -- não --> K2
   V -- sim --> P["PR para a develop<br/>título no formato de commit · Refs #123<br/>issue vai para Em revisão"]
   P --> CI{"CI verde?<br/>check + verify"}
@@ -216,7 +216,7 @@ flowchart LR
 
 | Regra | Garantia |
 |---|---|
-| Formato, tipo, escopo, tamanho, ponto final | Auto (action `check`) |
+| Formato, tipo, escopo, tamanho, ponto final | Auto (hooks do git e action `check`) |
 | Corpo explica o problema | Doc |
 | Commits, merges e tags assinados pela chave do mantenedor (SSH) | Bloqueado na `main` e na `develop` (GitHub) |
 | Sem coautoria, rodapé ou link de sessão de agente em commit e PR; autor é sempre pessoa (ou bot de automação) | Auto (action `check`) |
@@ -428,6 +428,7 @@ flowchart LR
 |---|---|
 | `.claude/hooks/guard-bash.sh` | as paradas acima, com caminhos e containers de produção do `.standards.json` |
 | `.claude/hooks/session-start.sh` | o estado do checkout, issues e PRs no início de cada conversa |
+| `.standards/hooks/` (git, em cada clone) | `commit-msg`: assunto e autoria; `pre-push`: branch, commits novos, assinatura, documentos, e nada de push na `main` ou na `develop` |
 | action `dev-standards/check` (CI) | branch, título, commits, autoria sem agente, paridade EN/PT, IP privado em Markdown, lockfile de Actions |
 | `ci.yml` (CI) | o `verify` do projeto, só em PR e só quando mudou algo além de documentação (ou aviso, com `verifyRunsIn: "local"`) |
 | `rulesets.sh` (GitHub) | `main` e `develop` só por PR, com os checks de `requiredChecks` verdes, a branch atualizada e o método certo (squash na `main`, merge commit na `develop`); sem force-push, sem deleção e com commits assinados; títulos de merge e squash vindos do PR; rebase desligado |

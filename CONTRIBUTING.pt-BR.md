@@ -142,6 +142,14 @@ em repositório privado). Para conferir:
 `git cat-file -p <sha> | grep -cE 'BEGIN (SSH|PGP) SIGNATURE'`. Os merges e squashes feitos
 pelo GitHub vêm assinados por ele em PGP, não pela sua chave SSH, e também valem.
 
+**Os erros aparecem antes do push.** Os hooks do git em `.standards/hooks/` usam o mesmo
+`check.sh` do CI: o `commit-msg` confere o assunto e a autoria, e o `pre-push` confere o nome da
+branch, os commits novos, a assinatura e os documentos, e recusa push na `main` e na `develop`.
+Hook não vem com o clone: `.standards/git-hooks.sh` liga os dois uma vez por clone (o
+instalador e o hook de início de sessão do agente já fazem isso) e, se o clone usa outros
+hooks, avisa em vez de trocá-los. Se um hook recusar, corrija o commit em vez de usar
+`--no-verify`: o CI recusaria do mesmo jeito.
+
 **A autoria é de pessoas.** Quem decide, revisa e assina o commit é o autor; o agente (Claude,
 Codex, Copilot…) é ferramenta. Commit e PR não levam `Co-Authored-By` de agente, rodapé do
 tipo "Generated with …" nem link de sessão, e o autor do commit não é o agente: o GitHub conta
