@@ -14,12 +14,18 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### 🇧🇷 Português
 
+#### Adicionado
+- **Agente não entra mais como autor nem coautor.** A checagem `standards` recusa commit de autoria de agente, `Co-Authored-By` de Claude, Codex, Copilot e similares, rodapé "Generated with …" e link de sessão, nos commits e na descrição do PR. Coautoria de pessoas e commits de bots como o Dependabot continuam passando. O `install.sh` desliga a atribuição em `.claude/settings.json` e cria o `.codex/config.toml`. **Ao atualizar um projeto:** PR aberto com commit nesse formato precisa ter a mensagem refeita; o histórico já mergeado não muda.
+
 #### Corrigido
 - **O escopo `standards` passa a ser aceito por padrão.** O PR de atualização que o próprio padrão orienta (`chore(standards): sync to vX.Y.Z`) era recusado na checagem de título em projeto que não tivesse acrescentado o escopo à mão. O modelo do `.standards.json` já traz o escopo, e o `install.sh` o acrescenta à lista dos projetos que já existem, sem mexer nos outros (#23).
 - **Os testes das travas não dependem mais do GitHub.** O `test-guard-bash.sh` consultava o PR #99 de verdade e falhava em repositório onde ele existe com base `develop`; agora um `gh` simulado responde cada caso (#19).
 - **Comando muito longo não escapa mais das travas.** Um `git push origin main` no começo de um comando de dezenas de KB passava sem ser visto pelo `guard-bash.sh` (#19).
 
 ### 🇺🇸 English
+
+#### Added
+- **Agents are no longer authors or co-authors.** The `standards` check refuses commits authored by an agent, `Co-Authored-By` lines from Claude, Codex, Copilot and the like, "Generated with …" footers and session links, in commits and in the PR body. Human co-authors and commits by bots such as Dependabot still pass. `install.sh` turns attribution off in `.claude/settings.json` and creates `.codex/config.toml`. **When updating a project:** an open PR with such commits needs its messages rewritten; merged history does not change.
 
 #### Fixed
 - **The `standards` scope is accepted by default.** The update PR the standard itself recommends (`chore(standards): sync to vX.Y.Z`) was refused by the title check in projects that had not added the scope by hand. The `.standards.json` template now has it, and `install.sh` adds it to the list of existing projects, leaving the others alone (#23).
